@@ -141,7 +141,7 @@ switch ($aksi) {
         $jawaban = json_decode((string)post('jawaban'), true);
         if (!$pn || !$kk || !is_array($jawaban)) balas(['ok' => false, 'galat' => 'Data jawaban esai tidak lengkap.']);
         $semua_soal = koreksi_urai_kunci((string)$kk['teks']);
-        $soal = array_values(array_filter($semua_soal, fn($s) => in_array($s['jenis'], ['esai', 'pendapat'], true)));
+        $soal = array_values(array_filter($semua_soal, fn($s) => !in_array($s['jenis'], ['pg', 'bs'], true)));
         if (!$soal) balas(['ok' => false, 'galat' => 'Tidak ada soal esai atau pendapat.']);
         $bersih = [];
         foreach ($soal as $s) $bersih[$s['no']] = mb_substr(trim((string)($jawaban[$s['no']] ?? '')), 0, 5000);

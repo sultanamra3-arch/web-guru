@@ -143,7 +143,8 @@
     var tr = el('tr', 'baris-k uraian' + (s.ragu ? ' ragu' : ''));
     var tdJ = el('td'); tdJ.colSpan = 3;
     tdJ.append(el('small', 'redup', (s.jenis === 'isian' ? 'Isian' : s.jenis === 'pendapat' ? 'Pendapat' : 'Uraian') + ' · jawaban siswa:'));
-    var manual = s.jenis === 'esai' || s.jenis === 'pendapat';
+    // Semua jawaban non-PG/BS dapat dikoreksi teksnya, termasuk tipe lama "uraian".
+    var manual = s.jenis !== 'pg' && s.jenis !== 'bs';
     if (manual) {
       var taJ = document.createElement('textarea');
       taJ.className = 'jawaban-uraian'; taJ.rows = 4; taJ.placeholder = 'Jawaban siswa hasil bacaan AI…'; taJ.value = s.jawaban || '';
@@ -164,7 +165,7 @@
   }
 
   function nilaiUraian() {
-    var uraian = hasil.soal.filter(function (s) { return s.jenis === 'esai' || s.jenis === 'pendapat'; });
+    var uraian = hasil.soal.filter(function (s) { return s.jenis !== 'pg' && s.jenis !== 'bs'; });
     var ada = uraian.some(function (s) { return String(s.jawaban || '').trim() !== ''; });
     if (!ada) { galat({ galat: 'Jawaban esai belum terbaca. Isi atau perbaiki minimal satu jawaban terlebih dahulu.' }); return; }
     var b = document.getElementById('tombol-nilai-uraian'); b.disabled = true;
@@ -211,7 +212,7 @@
     tb.append(th);
     hasil.soal.forEach(function (s) { tb.append(s.jenis === 'pg' || s.jenis === 'bs' ? barisPG(s) : barisUraian(s)); });
     kotak.append(tb);
-    var uraian = hasil.soal.filter(function (s) { return s.jenis === 'esai' || s.jenis === 'pendapat'; });
+    var uraian = hasil.soal.filter(function (s) { return s.jenis !== 'pg' && s.jenis !== 'bs'; });
     if (uraian.length) {
       var bu = el('button', 'tombol', '✨ Nilai jawaban esai dengan AI'); bu.type = 'button'; bu.id = 'tombol-nilai-uraian'; bu.onclick = nilaiUraian;
       var su = el('div', 'status-ai', ''); su.id = 'status-uraian'; kotak.append(bu, su);
