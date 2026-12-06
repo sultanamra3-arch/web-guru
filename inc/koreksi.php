@@ -2,7 +2,7 @@
 /*
  * Nilai otomatis dari foto lembar jawaban.
  * Prinsip: AI hanya MEMBACA tanda (tanpa diberi kunci), dibaca dua kali oleh dua AI berbeda.
- * Pilihan ganda & benar/salah dinilai oleh program; uraian dinilai AI terpisah tanpa foto.
+ * Pilihan ganda & benar/salah dinilai oleh program; uraian dibaca dari foto lalu dinilai AI.
  * Nomor yang meragukan ditandai untuk diperiksa guru.
  */
 declare(strict_types=1);
@@ -117,7 +117,8 @@ function koreksi_prompt_baca(array $soal, string $format, bool $baca_nama): stri
             'pg' => 'pilihan ganda',
             'bs' => 'benar/salah (siswa menandai/menulis B atau S, atau Benar/Salah)',
             'isian' => 'isian singkat (salin tulisan)',
-            default => 'uraian (salin lengkap)',
+            'esai', 'pendapat' => 'uraian (baca jawaban lengkap)',
+            default => 'uraian',
         };
     }
     return "Kamu membantu guru MEMBACA lembar jawaban satu siswa (foto terlampir, bisa beberapa halaman, urut).\n"
@@ -139,7 +140,7 @@ function koreksi_prompt_baca(array $soal, string $format, bool $baca_nama): stri
         . "8. Untuk huruf tulisan tangan yang mirip (mis. a/d, b/d/6, c/e, B/8/S/5), lihat bentuk huruf siswa di nomor lain. Bila tetap ragu, yakin=false.\n"
         . "9. yakin=false bila ada keraguan sekecil apa pun: tanda samar, dua tanda hampir sama kuat, foto buram/gelap/terpotong, atau nomor tidak terlihat.\n"
         . "10. Catatan (singkat) hanya bila ada hal yang perlu diketahui guru, mis. \"A dihapus, B dilingkari\".\n\n"
-        . "ISIAN/URAIAN: salin persis yang tertulis di \"teks\" (termasuk salah ketik). Kosong bila tidak dijawab.\n"
+        . "ISIAN/URAIAN: salin persis yang tertulis di \"teks\" (termasuk salah ketik). Kosong bila tidak dijawab. Guru dapat mengedit hasil bacaan sebelum meminta penilaian ulang.\n"
         . ($baca_nama ? "Baca juga nama, kelas, dan nomor absen siswa bila tertulis di lembar.\n" : '')
         . "\nBalas HANYA JSON tanpa teks lain:\n"
         . '{"nama":"","kelas":"","absen":"","jawaban":[{"no":"1","tanda":[{"opsi":"A","jenis":"bekas_hapus"},{"opsi":"B","jenis":"lingkar"}],"pilihan":"B","teks":"","yakin":true,"catatan":"A dihapus"}]}'
@@ -345,6 +346,8 @@ function koreksi_proses(array $penilaian, array $soal, array $foto, string $form
             $hasil[] = ['no' => $s['no'], 'jenis' => $s['jenis'], 'maks' => $s['maks'], 'kunci' => $s['kunci'], 'jawaban' => $a['huruf'],
                 'bacaan2' => $bacaan2, 'ragu' => $a['ragu'], 'catatan' => $a['catatan']];
         } else {
+            // AI tetap membaca dan menilai esai saat scan. Guru dapat mengoreksi
+            // hasil transkripsi di kolom edit sebelum meminta penilaian ulang.
             $teks = trim((string)($x1['teks'] ?? ($x1['pilihan'] ?? '')));
             $jawaban_uraian[$s['no']] = $teks;
             $uraian[] = $s;

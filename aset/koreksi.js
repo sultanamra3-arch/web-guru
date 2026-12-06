@@ -143,7 +143,13 @@
     var tr = el('tr', 'baris-k uraian' + (s.ragu ? ' ragu' : ''));
     var tdJ = el('td'); tdJ.colSpan = 3;
     tdJ.append(el('small', 'redup', (s.jenis === 'isian' ? 'Isian' : s.jenis === 'pendapat' ? 'Pendapat' : 'Uraian') + ' · jawaban siswa:'));
-    tdJ.append(el('div', 'jawaban-uraian', s.jawaban || '(kosong)'));
+    var manual = s.jenis === 'esai' || s.jenis === 'pendapat';
+    if (manual) {
+      var taJ = document.createElement('textarea');
+      taJ.className = 'jawaban-uraian'; taJ.rows = 4; taJ.placeholder = 'Jawaban siswa hasil bacaan AI…'; taJ.value = s.jawaban || '';
+      taJ.oninput = function () { s.jawaban = taJ.value; s.diperiksa = false; };
+      tdJ.append(taJ, el('small', 'redup', 'Periksa dan edit hasil bacaan AI sesuai lembar jawaban siswa, lalu nilai ulang bila perlu.'));
+    } else tdJ.append(el('div', 'jawaban-uraian', s.jawaban || '(kosong)'));
     if (s.catatan) tdJ.append(el('small', 'catatan-k', s.catatan));
     var tdS = el('div', 'skor-k'), inp = document.createElement('input');
     inp.type = 'number'; inp.min = 0; inp.max = s.maks; inp.step = 0.5; inp.value = s.skor || 0; inp.inputMode = 'decimal';
@@ -155,6 +161,26 @@
     tdJ.append(tdS);
     tr.append(el('td', 'no', s.no), tdJ);
     return tr;
+  }
+
+  function nilaiUraian() {
+    var uraian = hasil.soal.filter(function (s) { return s.jenis === 'esai' || s.jenis === 'pendapat'; });
+    var ada = uraian.some(function (s) { return String(s.jawaban || '').trim() !== ''; });
+    if (!ada) { galat({ galat: 'Jawaban esai belum terbaca. Isi atau perbaiki minimal satu jawaban terlebih dahulu.' }); return; }
+    var b = document.getElementById('tombol-nilai-uraian'); b.disabled = true;
+    var status = document.getElementById('status-uraian'); status.textContent = '⏳ AI sedang menilai jawaban yang diketik…';
+    var ai = window.sgAI && sgAI.mulai({ gaya: 'nilai', judul: 'TUAH sedang menilai jawaban esai', langkah: ['Membaca jawaban yang diketik guru', 'Mencocokkan dengan pedoman', 'Menghitung saran nilai'], detik: 30 });
+    var jawaban = {}; uraian.forEach(function (s) { jawaban[s.no] = s.jawaban || ''; });
+    kirim({ aksi: 'koreksi_uraian', id: pid, jawaban: JSON.stringify(jawaban) }).then(window.sgAI ? sgAI.akhiri(ai) : function (r) { return r; }).then(function (r) {
+      b.disabled = false; status.textContent = '';
+      if (!r.ok) { galat(r); return; }
+      uraian.forEach(function (s) {
+        var x = r.peta[s.no]; if (!x) return;
+        s.skor = Math.max(0, Math.min(Number(s.maks), Math.round(Number(x.skor || 0) * 2) / 2));
+        s.skor_ai = s.skor; s.catatan = x.catatan || ''; s.ragu = !!x.ragu; s.diperiksa = false;
+      });
+      hasil.komentar = r.komentar || hasil.komentar; tampil();
+    });
   }
 
   function terapkanSaring() {
@@ -185,6 +211,11 @@
     tb.append(th);
     hasil.soal.forEach(function (s) { tb.append(s.jenis === 'pg' || s.jenis === 'bs' ? barisPG(s) : barisUraian(s)); });
     kotak.append(tb);
+    var uraian = hasil.soal.filter(function (s) { return s.jenis === 'esai' || s.jenis === 'pendapat'; });
+    if (uraian.length) {
+      var bu = el('button', 'tombol', '✨ Nilai jawaban esai dengan AI'); bu.type = 'button'; bu.id = 'tombol-nilai-uraian'; bu.onclick = nilaiUraian;
+      var su = el('div', 'status-ai', ''); su.id = 'status-uraian'; kotak.append(bu, su);
+    }
 
     var lk = el('label', null, 'Komentar untuk siswa'), ta = document.createElement('textarea');
     ta.rows = 2; ta.value = hasil.komentar || ''; ta.oninput = function () { hasil.komentar = ta.value; };

@@ -132,6 +132,24 @@ switch ($aksi) {
         }
         balas($r);
 
+    case 'koreksi_uraian':
+        // Guru mengetik ulang jawaban esai dari lembar, kemudian AI hanya menilai
+        // teks yang sudah dikonfirmasi guru (bukan mencoba membaca tulisan tangan).
+        $pid = (int)post('id');
+        $pn = satu('SELECT * FROM guru_penilaian WHERE id = ? AND guru_id = ?', [$pid, uid()]);
+        $kk = $pn ? satu('SELECT * FROM guru_koreksi_kunci WHERE penilaian_id = ?', [$pid]) : null;
+        $jawaban = json_decode((string)post('jawaban'), true);
+        if (!$pn || !$kk || !is_array($jawaban)) balas(['ok' => false, 'galat' => 'Data jawaban esai tidak lengkap.']);
+        $semua_soal = koreksi_urai_kunci((string)$kk['teks']);
+        $soal = array_values(array_filter($semua_soal, fn($s) => in_array($s['jenis'], ['esai', 'pendapat'], true)));
+        if (!$soal) balas(['ok' => false, 'galat' => 'Tidak ada soal esai atau pendapat.']);
+        $bersih = [];
+        foreach ($soal as $s) $bersih[$s['no']] = mb_substr(trim((string)($jawaban[$s['no']] ?? '')), 0, 5000);
+        session_write_close();
+        $r = koreksi_nilai_uraian($soal, $bersih, koreksi_contoh_guru($pid), (string)$pn['judul']);
+        if (!$r['ok']) balas($r);
+        balas(['ok' => true, 'peta' => $r['peta'], 'komentar' => $r['komentar'], 'oleh' => $r['oleh']]);
+
     case 'koreksi_simpan':
         $pid = (int)post('id');
         $pn = satu('SELECT * FROM guru_penilaian WHERE id = ? AND guru_id = ?', [$pid, uid()]);
