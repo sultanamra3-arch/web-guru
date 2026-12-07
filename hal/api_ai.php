@@ -138,10 +138,11 @@ switch ($aksi) {
         $pid = (int)post('id');
         $pn = satu('SELECT * FROM guru_penilaian WHERE id = ? AND guru_id = ?', [$pid, uid()]);
         $kk = $pn ? satu('SELECT * FROM guru_koreksi_kunci WHERE penilaian_id = ?', [$pid]) : null;
+        $nomor = koreksi_norm_no((string)post('nomor'));
         $jawaban = json_decode((string)post('jawaban'), true);
         if (!$pn || !$kk || !is_array($jawaban)) balas(['ok' => false, 'galat' => 'Data jawaban esai tidak lengkap.']);
         $semua_soal = koreksi_urai_kunci((string)$kk['teks']);
-        $soal = array_values(array_filter($semua_soal, fn($s) => !in_array($s['jenis'], ['pg', 'bs'], true)));
+        $soal = array_values(array_filter($semua_soal, fn($s) => !in_array($s['jenis'], ['pg', 'bs'], true) && ($nomor === '' || $s['no'] === $nomor)));
         if (!$soal) balas(['ok' => false, 'galat' => 'Tidak ada soal esai atau pendapat.']);
         $bersih = [];
         foreach ($soal as $s) $bersih[$s['no']] = mb_substr(trim((string)($jawaban[$s['no']] ?? '')), 0, 5000);
