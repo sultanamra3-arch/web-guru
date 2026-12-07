@@ -69,7 +69,7 @@
     if (!foto.length) { galat({ galat: 'Ambil foto lembar jawaban dulu.' }); return; }
     tombol.disabled = true; kotak.hidden = true;
     var dua = form.elements.dua_kali.checked, mulai = Date.now();
-    var teks = dua ? '⏳ Dua AI sedang membaca lembar jawaban…' : '⏳ AI sedang membaca lembar jawaban…';
+    var teks = dua ? '⏳ Dua pembacaan sedang memeriksa lembar jawaban…' : '⏳ Sistem sedang membaca lembar jawaban…';
     st.textContent = teks;
     var jam = setInterval(function () { st.textContent = teks + ' (' + Math.round((Date.now() - mulai) / 1000) + ' detik)'; }, 1000);
     var ai = window.sgAI && sgAI.mulai({ gaya: 'nilai', judul: dua ? 'TUAH & temannya membaca lembar jawaban' : 'TUAH sedang membaca lembar jawaban', langkah: ['Membaca foto lembar jawaban', 'Mencocokkan dengan kunci', 'Menghitung skor'], detik: dua ? 60 : 40 });
@@ -144,20 +144,21 @@
     var tdJ = el('td'); tdJ.colSpan = 3;
     tdJ.append(el('small', 'redup', (s.jenis === 'isian' ? 'Isian' : s.jenis === 'pendapat' ? 'Pendapat' : 'Uraian') + ' · jawaban siswa:'));
     var catatanEl;
+    var kontrol = el('div', 'uraian-kontrol');
     // Semua jawaban non-PG/BS dapat dikoreksi teksnya, termasuk tipe lama "uraian".
     var manual = s.jenis !== 'pg' && s.jenis !== 'bs';
     if (manual) {
       var taJ = document.createElement('textarea');
-      taJ.className = 'jawaban-uraian'; taJ.rows = 4; taJ.placeholder = 'Jawaban siswa hasil bacaan AI…'; taJ.value = s.jawaban || '';
+      taJ.className = 'jawaban-uraian'; taJ.rows = 4; taJ.placeholder = 'Jawaban siswa hasil pembacaan…'; taJ.value = s.jawaban || '';
       taJ.oninput = function () { s.jawaban = taJ.value; s.diperiksa = false; };
-      tdJ.append(taJ, el('small', 'redup', 'Periksa dan edit hasil bacaan AI sesuai lembar jawaban siswa, lalu nilai ulang bila perlu.'));
+      tdJ.append(taJ, el('small', 'redup', 'Periksa dan edit hasil pembacaan sesuai lembar jawaban siswa, lalu nilai ulang bila perlu.'));
     } else tdJ.append(el('div', 'jawaban-uraian', s.jawaban || '(kosong)'));
     if (manual) {
       var aksi = el('div', 'aksi-nilai-uraian');
-      var nilai = el('button', 'kecil tombol-nilai-uraian', '✨ Nilai otomatis'); nilai.type = 'button';
+      var nilai = el('button', 'tombol-nilai-uraian', 'Nilai otomatis'); nilai.type = 'button';
       var status = el('small', 'status-ai status-nilai-uraian', '');
       nilai.onclick = function () { nilaiSatuUraian(s, nilai, status, catatanEl); };
-      aksi.append(nilai, status); tdJ.append(aksi);
+      aksi.append(nilai, status); kontrol.append(aksi);
     }
     if (s.catatan) { catatanEl = el('small', 'catatan-k', s.catatan); tdJ.append(catatanEl); }
     var tdS = el('div', 'skor-k'), inp = document.createElement('input');
@@ -167,7 +168,7 @@
       s.skor = v; s.diperiksa = true; tr.classList.remove('ragu'); tr.classList.add('diperiksa'); perbaruiTotal();
     };
     tdS.append(el('span', null, 'Skor '), inp, el('small', null, ' / ' + s.maks));
-    tdJ.append(tdS);
+    kontrol.append(tdS); tdJ.append(kontrol);
     tr.append(el('td', 'no', s.no), tdJ);
     return tr;
   }
@@ -196,7 +197,7 @@
       if (!catatanEl) { catatanEl = el('small', 'catatan-k', ''); status.closest('td').append(catatanEl); }
       catatanEl.textContent = s.catatan;
     } else if (catatanEl) catatanEl.remove();
-    status.textContent = s.ragu ? 'Periksa kembali saran AI.' : '✓ Nilai otomatis selesai.';
+    status.textContent = s.ragu ? 'Periksa kembali saran nilai.' : '✓ Nilai otomatis selesai.';
     perbaruiTotal();
   }
 

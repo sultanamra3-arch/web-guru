@@ -160,9 +160,16 @@ body.polos main{max-width:none;padding:0}
 .ok-k{margin-top:.3rem}
 .jawaban-uraian{white-space:pre-wrap;background:#fafbfe;border:1px solid var(--garis);border-radius:8px;padding:.4rem .5rem;margin:.2rem 0;font-size:.9rem;max-height:9rem;overflow:auto}
 textarea.jawaban-uraian{display:block;width:100%;box-sizing:border-box;min-height:6rem;font:inherit;resize:vertical}
-.aksi-nilai-uraian{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.35rem 0 .15rem}
-.status-nilai-uraian{margin-top:0;font-weight:600}
-.skor-k{margin-top:.35rem;white-space:nowrap;font-weight:600}.skor-k input{width:4.2rem;text-align:center;font-weight:700;display:inline-block}
+.uraian-kontrol{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;margin-top:.55rem;padding:.55rem .65rem;background:linear-gradient(135deg,#f1f4ff,#f8fbff);border:1px solid #dce3f5;border-radius:12px}
+.aksi-nilai-uraian{display:flex;align-items:center;gap:.55rem;flex:1;min-width:210px;flex-wrap:wrap;margin:0}
+.tombol-nilai-uraian{min-height:2.45rem;padding:.45rem .85rem;border:0;border-radius:10px;background:var(--navy);color:#fff;font:inherit;font-size:.88rem;font-weight:700;box-shadow:0 3px 8px rgba(42,44,132,.18);cursor:pointer;transition:transform .15s,box-shadow .15s,opacity .15s}
+.tombol-nilai-uraian::before{content:'✦';margin-right:.35rem;color:var(--emas)}
+.tombol-nilai-uraian:hover{box-shadow:0 5px 12px rgba(42,44,132,.25);transform:translateY(-1px)}
+.tombol-nilai-uraian:active{transform:translateY(0)}
+.tombol-nilai-uraian:disabled{opacity:.6;cursor:wait;transform:none}
+.status-nilai-uraian{margin:0;font-weight:600;color:var(--redup)}
+.skor-k{margin:0;white-space:nowrap;font-weight:700;color:var(--navy);background:#fff;border:1px solid #dce3f5;border-radius:10px;padding:.25rem .45rem}.skor-k input{width:3.7rem;text-align:center;font-weight:700;display:inline-block;border-radius:7px}
+@media(max-width:480px){.uraian-kontrol{align-items:stretch}.aksi-nilai-uraian{min-width:100%}.tombol-nilai-uraian{flex:1}.status-nilai-uraian{flex-basis:100%}.skor-k{width:100%;text-align:center}}
 .tabel-koreksi.isi-k{table-layout:fixed}.isi-k th:nth-child(1){width:2rem}.isi-k th:nth-child(3){width:2.7rem;text-align:center}.isi-k th:nth-child(4){width:1.7rem}
 .baris-status{display:flex;justify-content:space-between;gap:.5rem}
 #hasil-koreksi label{display:block;margin-top:.8rem}
