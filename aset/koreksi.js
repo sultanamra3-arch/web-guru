@@ -95,15 +95,18 @@
     hasil.soal.forEach(function (s) { skor += skorBaris(s); maks += Number(s.maks) || 0; });
     return { skor: skor, maks: maks, nilai: maks ? Math.round(skor / maks * 100) : 0 };
   }
+  function predikat(nilai) {
+    return nilai >= 86 ? 'A' : nilai >= 76 ? 'B' : nilai >= 66 ? 'C' : 'D';
+  }
   var elTotal, elSimpan, elRagu, hanyaRagu = false, peringatan = false;
 
   function perbaruiTotal() {
     var t = hitung(), sisa = hasil.soal.filter(function (s) { return s.ragu && !s.diperiksa; }).length;
     elTotal.innerHTML = '';
-    elTotal.append(el('b', 'nilai-besar', String(t.nilai)), el('span', null, ' skor ' + (Math.round(t.skor * 10) / 10) + '/' + t.maks));
+    elTotal.append(el('b', 'nilai-besar', String(t.nilai)), el('span', 'predikat-nilai', predikat(t.nilai)), el('span', null, ' skor ' + (Math.round(t.skor * 10) / 10) + '/' + t.maks));
     elRagu.textContent = sisa ? '⚠ ' + sisa + ' nomor kuning perlu diperiksa' : '✓ Semua nomor sudah jelas';
     elRagu.className = sisa ? 'ragu-info' : 'ragu-info beres';
-    elSimpan.textContent = '💾 Simpan nilai ' + t.nilai;
+    elSimpan.textContent = '💾 Simpan nilai ' + t.nilai + ' (' + predikat(t.nilai) + ')';
     peringatan = false;
   }
 
