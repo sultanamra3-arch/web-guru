@@ -9,6 +9,9 @@ foreach ($daftar as $u) $hitung[$u['status']] = ($hitung[$u['status']] ?? 0) + 1
 $st = (string)get('st', $hitung['buka'] ? 'buka' : ($hitung['draf'] ? 'draf' : 'tutup'));
 if (!isset($hitung[$st])) $st = 'buka';
 $tampil = array_values(array_filter($daftar, fn($u) => $u['status'] === $st));
+$per_kelas = [];
+foreach ($tampil as $u) $per_kelas[(string)$u['kelas']][] = $u;
+ksort($per_kelas, SORT_NATURAL | SORT_FLAG_CASE);
 $paket = semua("SELECT id, judul FROM guru_dokumen WHERE guru_id = ? AND jenis = 'paket' ORDER BY id DESC LIMIT 50", [uid()]);
 
 kepala('Ujian online', 'kelas');
@@ -31,14 +34,20 @@ judul_baris('Ujian online');
 <nav class="seg-status">
   <?php foreach (['buka' => 'Berjalan', 'draf' => 'Draf', 'tutup' => 'Selesai'] as $k => $n): ?><a href="?p=ujian&amp;st=<?= $k ?>" class="<?= $st === $k ? 'aktif' : '' ?>"><?= $n ?> (<?= $hitung[$k] ?>)</a><?php endforeach; ?>
 </nav>
-<ul class="daftar kartu">
-  <?php if (!$tampil): ?><?= $daftar ? '<li class="redup">Tidak ada ujian di bagian ini.</li>' : tuah_kosong('Belum ada ujian online', 'Buat ujian dari paket soal, lalu bagikan kodenya ke siswa.', ['?p=ujian_form', '＋ Buat ujian'], 'li') ?><?php endif; ?>
-  <?php foreach ($tampil as $u): ?>
-  <li><a href="?p=ujian_lihat&amp;id=<?= (int)$u['id'] ?>"><b><?= h($u['judul']) ?></b>
-    <small>Kelas <?= h($u['kelas']) ?> · <?= (int)$u['durasi'] ?> menit · kode <b><?= h($u['kode']) ?></b></small>
-    <small class="kode"><?= !empty($u['tindak']) ? '<span class="lencana">' . h($u['tindak']) . '</span> ' : (ujian_latihan($u) ? '<span class="lencana">latihan</span> ' : '') ?><span class="lencana st-<?= h($u['status']) ?>"><?= h(ujian_status_teks($u)) ?></span>
-      <?= (int)$u['jalan_n'] ? (int)$u['jalan_n'] . ' sedang mengerjakan · ' : '' ?><?= (int)$u['selesai_n'] ?> selesai</small></a></li>
-  <?php endforeach; ?>
-</ul>
+<?php if (!$tampil): ?>
+  <ul class="daftar kartu"><li class="redup"><?= $daftar ? 'Tidak ada ujian di bagian ini.' : tuah_kosong('Belum ada ujian online', 'Buat ujian dari paket soal, lalu bagikan kodenya ke siswa.', ['?p=ujian_form', '＋ Buat ujian'], 'li') ?></li></ul>
+<?php else: foreach ($per_kelas as $kelas => $items): ?>
+<section class="kartu" style="margin-bottom:.8rem">
+  <h3 style="margin:.1rem 0 .35rem">Kelas <?= h($kelas) ?> <small class="redup">· <?= count($items) ?> ujian</small></h3>
+  <ul class="daftar">
+    <?php foreach ($items as $u): ?>
+    <li><a href="?p=ujian_lihat&amp;id=<?= (int)$u['id'] ?>"><b><?= h($u['judul']) ?></b>
+      <small><?= (int)$u['durasi'] ?> menit · kode <b><?= h($u['kode']) ?></b></small>
+      <small class="kode"><?= !empty($u['tindak']) ? '<span class="lencana">' . h($u['tindak']) . '</span> ' : (ujian_latihan($u) ? '<span class="lencana">latihan</span> ' : '') ?><span class="lencana st-<?= h($u['status']) ?>"><?= h(ujian_status_teks($u)) ?></span>
+        <?= (int)$u['jalan_n'] ? (int)$u['jalan_n'] . ' sedang mengerjakan · ' : '' ?><?= (int)$u['selesai_n'] ?> selesai</small></a></li>
+    <?php endforeach; ?>
+  </ul>
+</section>
+<?php endforeach; endif; ?>
 <?php
 kaki();

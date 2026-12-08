@@ -26,6 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $paket = semua("SELECT id, judul FROM guru_dokumen WHERE guru_id = ? AND jenis = 'paket' ORDER BY diubah DESC", [uid()]);
 $daftar = semua('SELECT k.*, (SELECT COUNT(*) FROM guru_kuis_peserta p WHERE p.kuis_id = k.id) n FROM guru_kuis k WHERE k.guru_id = ? ORDER BY k.id DESC LIMIT 50', [uid()]);
+$per_kelas = [];
+foreach ($daftar as $k) $per_kelas[(string)$k['kelas']][] = $k;
+ksort($per_kelas, SORT_NATURAL | SORT_FLAG_CASE);
 $kl = kelas_saya();
 kepala('Kuis cepat', 'kelas');
 judul_baris('Kuis cepat');
@@ -56,13 +59,18 @@ judul_baris('Kuis cepat');
 <?php endif; ?>
 <?php if ($daftar): ?>
 <h3>Kuis sebelumnya</h3>
-<ul class="daftar kartu">
-  <?php foreach ($daftar as $k): ?>
-  <li class="baris-kuis"><a href="?p=kuis_main&amp;id=<?= (int)$k['id'] ?>"><b><?= h($k['judul']) ?></b>
-    <small>Kelas <?= h($k['kelas']) ?> · <?= count(kuis_soal($k)) ?> soal · <?= (int)$k['n'] ?> peserta · <?= kuis_mandiri($k) ? 'mandiri' : 'bersama' ?> · <?= ['lobi' => 'belum mulai', 'soal' => 'berlangsung', 'jawab' => 'berlangsung', 'jalan' => 'berlangsung', 'selesai' => 'selesai'][$k['status']] ?? $k['status'] ?> · <?= h(tgl(substr((string)$k['dibuat'], 0, 10))) ?></small></a>
-    <form method="post" onsubmit="return confirm('Hapus kuis ini?\nBisa dikembalikan dari Sampah (Lainnya → Sampah) selama 30 hari.')"><?= input_token() ?><input type="hidden" name="aksi" value="hapus"><input type="hidden" name="id" value="<?= (int)$k['id'] ?>"><button class="kecil bahaya" aria-label="Hapus">🗑</button></form></li>
-  <?php endforeach; ?>
-</ul>
+<?php foreach ($per_kelas as $kelas => $items): ?>
+<section class="kartu" style="margin-bottom:.8rem">
+  <h3 style="margin:.1rem 0 .35rem">Kelas <?= h($kelas) ?> <small class="redup">· <?= count($items) ?> kuis</small></h3>
+  <ul class="daftar">
+    <?php foreach ($items as $k): ?>
+    <li class="baris-kuis"><a href="?p=kuis_main&amp;id=<?= (int)$k['id'] ?>"><b><?= h($k['judul']) ?></b>
+      <small><?= count(kuis_soal($k)) ?> soal · <?= (int)$k['n'] ?> peserta · <?= kuis_mandiri($k) ? 'mandiri' : 'bersama' ?> · <?= ['lobi' => 'belum mulai', 'soal' => 'berlangsung', 'jawab' => 'berlangsung', 'jalan' => 'berlangsung', 'selesai' => 'selesai'][$k['status']] ?? $k['status'] ?> · <?= h(tgl(substr((string)$k['dibuat'], 0, 10))) ?></small></a>
+      <form method="post" onsubmit="return confirm('Hapus kuis ini?\nBisa dikembalikan dari Sampah (Lainnya → Sampah) selama 30 hari.')"><?= input_token() ?><input type="hidden" name="aksi" value="hapus"><input type="hidden" name="id" value="<?= (int)$k['id'] ?>"><button class="kecil bahaya" aria-label="Hapus">🗑</button></form></li>
+    <?php endforeach; ?>
+  </ul>
+</section>
+<?php endforeach; ?>
 <?php endif; ?>
 <?php
 kaki();
