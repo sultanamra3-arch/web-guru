@@ -29,7 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $v = str_replace(',', '.', trim((string)post('nilai')));
         if ($v === '' || !is_numeric($v) || (float)$v < 0 || (float)$v > 100) { pesan('Isi nilai 0–100.', 'galat'); ke($_SERVER['REQUEST_URI']); }
         q("UPDATE guru_tugas_kirim SET status = 'dinilai', nilai = ?, komentar = ?, dinilai = ? WHERE tugas_id = ? AND kode = ?", [(float)$v, $komentar, sekarang(), $id, $kode]);
-        pesan('Nilai ' . h(tugas_nama_kirim($kode)) . ' tersimpan.');
+        $tugas_sinkron = tugas_ambil($id);
+        if ($tugas_sinkron) tugas_sinkron_nilai($tugas_sinkron);
+        pesan('Nilai ' . h(tugas_nama_kirim($kode)) . ' tersimpan dan masuk ke rekap.');
     }
     // lanjut ke siswa berikutnya yang belum dinilai
     foreach (array_slice($urut, $pos + 1) as $x) {

@@ -19,7 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     q('UPDATE guru_ujian_peserta SET nilai_uraian = ? WHERE ujian_id = ? AND kode = ?', [json_encode($nu, JSON_UNESCAPED_UNICODE), $u['id'], $kode]);
     $p['nilai_uraian'] = json_encode($nu);
     $h = ujian_simpan_hitung($u, $p);
-    pesan('Skor disimpan. Nilai: ' . $h['nilai'] . ($u['penilaian_id'] ? ' — tekan "Perbarui nilai di Penilaian" di halaman hasil.' : ''));
+    if ($u['status'] === 'tutup' && !$h['perlu']) ujian_kirim_penilaian($u, ujian_kktp($u));
+    pesan('Skor disimpan. Nilai: ' . $h['nilai'] . (!$h['perlu'] ? ' dan sudah diperbarui di rekap.' : ''));
     ke('?p=ujian_jawaban&id=' . $u['id'] . '&s=' . rawurlencode($kode));
 }
 

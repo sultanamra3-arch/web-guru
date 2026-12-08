@@ -18,6 +18,15 @@ function otomatis_jalankan(): void
     }
     if (uid()) {
         try { otomatis_nilai(uid()); } catch (Throwable $e) { error_log('[siguru nilai otomatis] ' . $e->getMessage()); }
+        try { otomatis_nilai_tugas(uid()); } catch (Throwable $e) { error_log('[siguru tugas otomatis] ' . $e->getMessage()); }
+    }
+}
+
+/** Tugas yang sudah dinilai langsung disalin ke Penilaian saat ada permintaan halaman. */
+function otomatis_nilai_tugas(int $guru): void
+{
+    foreach (semua("SELECT * FROM guru_tugas WHERE guru_id = ? AND EXISTS (SELECT 1 FROM guru_tugas_kirim k WHERE k.tugas_id = guru_tugas.id AND k.status = 'dinilai' AND k.nilai IS NOT NULL)", [$guru]) as $t) {
+        tugas_sinkron_nilai($t);
     }
 }
 

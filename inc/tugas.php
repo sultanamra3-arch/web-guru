@@ -302,3 +302,28 @@ function tugas_dari_guru(?array $k): bool
 {
     return $k && ($k['perangkat'] ?? '') === 'guru';
 }
+
+/** Simpan nilai tugas yang sudah dinilai ke Penilaian tanpa menunggu tombol kirim. */
+function tugas_sinkron_nilai(array $t): int
+{
+    $pid = (int)($t['penilaian_id'] ?? 0);
+    if (!$pid || !nilai('SELECT 1 FROM guru_penilaian WHERE id = ? AND guru_id = ?', [$pid, uid()])) {
+        q('INSERT INTO guru_penilaian (guru_id, kelas, mapel, judul, jenis, tanggal, kktp, dibuat) VALUES (?,?,?,?,?,?,?,?)',
+            [uid(), $t['kelas'], $t['mapel'] ?: '-', mb_substr($t['judul'] . ' (tugas online)', 0, 200), 'Tugas',
+             substr((string)($t['batas'] ?: $t['dibuat']), 0, 10), 75, sekarang()]);
+        $pid = (int)db()->lastInsertId();
+        q('UPDATE guru_tugas SET penilaian_id = ? WHERE id = ?', [$pid, $t['id']]);
+    }
+    $n = 0;
+    foreach (semua("SELECT * FROM guru_tugas_kirim WHERE tugas_id = ? AND status = 'dinilai' AND nilai IS NOT NULL", [$t['id']]) as $k) {
+        $kn = tugas_kode_kelompok((string)$k['kode']);
+        $penerima = $kn ? array_keys(tugas_anggota($t, $kn)) : [(string)$k['kode']];
+        foreach ($penerima as $mid) {
+            q('INSERT INTO guru_nilai (penilaian_id, member_id, nilai, catatan) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE nilai = VALUES(nilai), catatan = VALUES(catatan)',
+                [$pid, $mid, $k['nilai'], ($kn ? 'Kelompok ' . $kn . ' · tugas online' : 'Tugas online') . ($k['telat'] ? ' (terlambat)' : '')]);
+            $n++;
+        }
+    }
+    q('UPDATE guru_tugas SET penilaian_id = ?, nilai_dikirim = ? WHERE id = ?', [$pid, sekarang(), $t['id']]);
+    return $n;
+}

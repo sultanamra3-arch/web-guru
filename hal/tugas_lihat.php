@@ -150,6 +150,9 @@ window.addEventListener('load', function () {
   var q = document.getElementById('qr');
   try { var x = qrcode(0, 'M'); x.addData(q.dataset.url); x.make(); q.innerHTML = x.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) {}
 });
+setInterval(function () {
+  if (document.visibilityState === 'visible' && !document.querySelector('input:focus, select:focus, textarea:focus')) location.reload();
+}, 15000);
 </script>
 <?php
 $GLOBALS['skrip_tambahan'][] = 'aset/lib/qrcode.js';

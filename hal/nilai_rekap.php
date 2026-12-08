@@ -61,5 +61,12 @@ judul_baris('Rekap nilai', '<a class="tombol" href="?p=erapor&amp;kelas=' . h(ra
   <?php endif; ?>
   <div class="ttd-cetak hanya-cetak"><p><?= h((string)k('kota')) ?>, <?= tgl_panjang(hari_ini()) ?><br>Guru Mata Pelajaran<br><br><br><br><b><?= h(pengguna()['nama']) ?></b><br>NIP <?= h(pengguna()['nip'] ?: '-') ?></p></div>
 </div>
+<script>
+(function () {
+  setInterval(function () {
+    if (document.visibilityState === 'visible' && !document.querySelector('input:focus, select:focus, textarea:focus')) location.reload();
+  }, 15000);
+})();
+</script>
 <?php
 kaki();

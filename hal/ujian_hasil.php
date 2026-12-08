@@ -232,6 +232,11 @@ if ($tindak):
     <?php endforeach; ?>
   </table>
 </div>
+<script>
+setInterval(function () {
+  if (document.visibilityState === 'visible' && !document.querySelector('input:focus, select:focus, textarea:focus')) location.reload();
+}, 15000);
+</script>
 <?php
 $GLOBALS['skrip_tambahan'][] = 'aset/ujian_guru.js';
 kaki();
